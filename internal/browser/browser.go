@@ -18,6 +18,7 @@ import (
 const (
 	unbuiltUI = "Unpackerr UI is not built"
 	navLimit  = 30 * time.Second
+	pollLimit = 5 * time.Second
 	textLimit = 4000
 )
 
@@ -91,7 +92,7 @@ func WaitText(ctx context.Context, t *testing.T, substr string, timeout time.Dur
 	)
 
 	for time.Now().Before(deadline) {
-		text, err := innerText(ctx)
+		text, err := innerText(ctx, time.Until(deadline))
 		if err != nil {
 			lastErr = err
 		} else {
@@ -101,6 +102,10 @@ func WaitText(ctx context.Context, t *testing.T, substr string, timeout time.Dur
 			if strings.Contains(text, substr) {
 				return
 			}
+		}
+
+		if !time.Now().Before(deadline) {
+			break
 		}
 
 		time.Sleep(200 * time.Millisecond)
@@ -113,8 +118,12 @@ func WaitText(ctx context.Context, t *testing.T, substr string, timeout time.Dur
 	t.Fatalf("timeout waiting for %q: %v\n%s", substr, lastErr, last)
 }
 
-func innerText(parent context.Context) (string, error) {
-	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+func innerText(parent context.Context, budget time.Duration) (string, error) {
+	if budget > pollLimit {
+		budget = pollLimit
+	}
+
+	ctx, cancel := context.WithTimeout(parent, budget)
 	defer cancel()
 
 	text, err := chromedp.Run(ctx,
