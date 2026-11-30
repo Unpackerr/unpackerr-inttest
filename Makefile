@@ -1,7 +1,7 @@
 UNPACKERR_DIR ?= ../unpackerr
 UNPACKERR_BIN ?= $(abspath $(UNPACKERR_DIR)/unpackerr)
 
-.PHONY: all test test-unit faker inject unpackerr lint
+.PHONY: all test test-unit test-ui faker inject unpackerr unpackerr-ui frontend lint
 
 all: test-unit
 
@@ -16,6 +16,15 @@ test-unit:
 
 test: unpackerr
 	UNPACKERR_BIN="$(UNPACKERR_BIN)" go test -tags=integration -timeout 5m -count=1 -v ./test/...
+
+frontend:
+	cd "$(UNPACKERR_DIR)/frontend" && npm ci && npm run build
+
+unpackerr-ui: frontend
+	cd "$(UNPACKERR_DIR)" && go build -o "$(UNPACKERR_BIN)" .
+
+test-ui: unpackerr-ui
+	UNPACKERR_BIN="$(UNPACKERR_BIN)" go test -tags='integration ui' -timeout 3m -count=1 -v ./test/ui
 
 faker:
 	go build -o faker ./cmd/faker

@@ -91,6 +91,9 @@ type Options struct {
 	HookTitles  map[string]string
 	KeepHistory uint
 	Binary      string
+	// Upstreams is webserver.upstreams. Empty omits the key, so noauth stays
+	// closed to browsers. UI tests pass 127.0.0.1/32.
+	Upstreams []string
 }
 
 func defaultOptions(opts Options) Options {

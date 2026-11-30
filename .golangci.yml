@@ -2,6 +2,7 @@ version: "2"
 run:
   build-tags:
     - integration
+    - ui
 linters:
   default: all
   disable:
