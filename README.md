@@ -19,12 +19,18 @@ go_test  →  harness  →  fake Starr  (GET /api/v3/queue or /api/v1/queue)
 - An Unpackerr binary:
   - `UNPACKERR_BIN=/path/to/unpackerr`, or
   - a sibling checkout at `../unpackerr` (this repo runs `go build` there)
+- Browser tests (`make test-ui`) also need Node/npm and Google Chrome or
+  Chromium (`google-chrome`, `chromium`, or the macOS app bundle). They rebuild
+  the sibling frontend so the binary embeds `frontend/dist`. Without `CI` set,
+  a missing browser or the unbuilt-UI placeholder skips the test. In CI those
+  are failures.
 
 ## Run
 
 ```bash
 make test-unit                          # faker/fixture/harness unit tests
 make test                               # go test -tags=integration -timeout 5m ./test/...
+make test-ui                            # build the embedded UI, then headless Chrome
 UNPACKERR_BIN=/usr/local/bin/unpackerr make test
 ```
 
@@ -105,8 +111,11 @@ and inject queue rows:
 - `cmd/faker` — long-running fake Starr (`/{app}/api/...`)
 - `cmd/inject` — feed faker without spawning Unpackerr
 - `test/` — `//go:build integration`
+- `test/ui` — `//go:build integration && ui`; headless Chrome against the embedded dashboard
+- `internal/browser` — chromedp helper used by `test/ui`
 
 Do not commit binary archives. GitHub Actions installs `rar` / `p7zip-full` /
 `zip`, checks out Unpackerr (dispatch `unpackerr_ref`, then `UNPACKERR_REF`,
-then `main`), installs the Go version from that checkout, builds it, and runs
-the integration tag. A manual run accepts a branch, tag, or commit SHA.
+then `main`), installs the Go version from that checkout, builds the embedded
+UI, installs Chrome, builds the binary, and runs the integration tag plus the
+browser tag. A manual run accepts a branch, tag, or commit SHA.

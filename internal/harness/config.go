@@ -26,6 +26,11 @@ func renderConfig(h *H, opts Options) string {
 	fmt.Fprintf(&b, "\n[webserver]\n")
 	fmt.Fprintf(&b, "listen_addr = %s\n", quote(h.Addr))
 	fmt.Fprintf(&b, "ui_password = \"noauth\"\n")
+
+	if len(opts.Upstreams) > 0 {
+		fmt.Fprintf(&b, "upstreams = [%s]\n", joinQuotes(opts.Upstreams))
+	}
+
 	fmt.Fprintf(&b, "\n[[webserver.api_keys]]\n")
 	fmt.Fprintf(&b, "name = \"admin\"\n")
 	fmt.Fprintf(&b, "key = %s\n", quote(h.APIKey))

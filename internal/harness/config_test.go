@@ -75,4 +75,15 @@ func TestRenderConfig(t *testing.T) {
 	if strings.Contains(body, "[[folder]]") || strings.Contains(body, "[[sonarr]]") {
 		t.Fatalf("legacy array tables still present:\n%s", body)
 	}
+
+	if strings.Contains(body, "upstreams") {
+		t.Fatalf("upstreams rendered without Options.Upstreams:\n%s", body)
+	}
+
+	withUp := renderConfig(h, defaultOptions(Options{
+		Upstreams: []string{"127.0.0.1/32"},
+	}))
+	if !strings.Contains(withUp, `upstreams = ["127.0.0.1/32"]`) {
+		t.Fatalf("missing upstreams in:\n%s", withUp)
+	}
 }
