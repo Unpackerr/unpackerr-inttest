@@ -2,7 +2,7 @@ module github.com/Unpackerr/unpackerr-inttest
 
 go 1.27.0
 
-require github.com/chromedp/chromedp v0.24.2
+require github.com/chromedp/chromedp v0.24.3
 
 require (
 	github.com/chromedp/cdproto v0.160.12 // indirect
