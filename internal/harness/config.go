@@ -36,6 +36,18 @@ func renderConfig(h *H, opts Options) string {
 	fmt.Fprintf(&b, "key = %s\n", quote(h.APIKey))
 	fmt.Fprintf(&b, "roles = [\"admin\"]\n")
 
+	for _, key := range opts.APIKeys {
+		fmt.Fprintf(&b, "\n[[webserver.api_keys]]\n")
+		fmt.Fprintf(&b, "name = %s\n", quote(key.Name))
+		fmt.Fprintf(&b, "key = %s\n", quote(key.Key))
+		fmt.Fprintf(&b, "roles = [%s]\n", joinQuotes(key.Roles))
+	}
+
+	for _, name := range sortedRoleNames(opts.Roles) {
+		fmt.Fprintf(&b, "\n[webserver.roles.%s]\n", name)
+		fmt.Fprintf(&b, "permissions = [%s]\n", joinQuotes(opts.Roles[name]))
+	}
+
 	writeHooks(&b, opts)
 	writeStarr(&b, opts.Starr)
 	writeFolders(&b, opts.Folders)
@@ -172,7 +184,30 @@ func writeWebhooks(b *strings.Builder, list []Webhook) {
 
 		fmt.Fprintf(b, "events = [%s]\n", joinInts(events))
 		fmt.Fprintf(b, "timeout = \"5s\"\n")
+
+		if hook.Template != "" {
+			fmt.Fprintf(b, "template = %s\n", quote(hook.Template))
+		}
+
+		if hook.TemplatePath != "" {
+			fmt.Fprintf(b, "template_path = %s\n", quote(hook.TemplatePath))
+		}
+
+		if hook.Nickname != "" {
+			fmt.Fprintf(b, "nickname = %s\n", quote(hook.Nickname))
+		}
 	}
+}
+
+func sortedRoleNames(roles map[string][]string) []string {
+	names := make([]string, 0, len(roles))
+	for name := range roles {
+		names = append(names, name)
+	}
+
+	slices.Sort(names)
+
+	return names
 }
 
 func dur(d time.Duration) string {

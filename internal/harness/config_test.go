@@ -86,4 +86,32 @@ func TestRenderConfig(t *testing.T) {
 	if !strings.Contains(withUp, `upstreams = ["127.0.0.1/32"]`) {
 		t.Fatalf("missing upstreams in:\n%s", withUp)
 	}
+
+	withRoles := renderConfig(h, defaultOptions(Options{
+		Roles: map[string][]string{
+			"sonarrwriter": {"config:sonarr:read", "config:sonarr:write"},
+		},
+		APIKeys: []APIKey{{
+			Name:  "sonarrwriter",
+			Key:   "unpackerr-inttest-role-key-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+			Roles: []string{"sonarrwriter"},
+		}},
+		Webhooks: []Webhook{{
+			Key:      "discord",
+			URL:      "https://discord.com/api/webhooks/1/token",
+			Template: "discord",
+			Nickname: `bot "one"`,
+		}},
+	}))
+	for _, want := range []string{
+		`name = "sonarrwriter"`,
+		`[webserver.roles.sonarrwriter]`,
+		`permissions = ["config:sonarr:read", "config:sonarr:write"]`,
+		`template = "discord"`,
+		`nickname = "bot \"one\""`,
+	} {
+		if !strings.Contains(withRoles, want) {
+			t.Fatalf("missing %q in:\n%s", want, withRoles)
+		}
+	}
 }

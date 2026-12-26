@@ -69,9 +69,12 @@ type Folder struct {
 
 // Webhook describes one [webhook.<key>] destination.
 type Webhook struct {
-	Key    string
-	URL    string
-	Events []int
+	Key          string
+	URL          string
+	Events       []int
+	Template     string
+	TemplatePath string
+	Nickname     string
 }
 
 // Options control the generated unpackerr.conf.
@@ -94,6 +97,19 @@ type Options struct {
 	// Upstreams is webserver.upstreams. Empty omits the key, so noauth stays
 	// closed to browsers. UI tests pass 127.0.0.1/32.
 	Upstreams []string
+	// Roles are custom [webserver.roles.<name>] permission sets.
+	Roles map[string][]string
+	// APIKeys are extra [[webserver.api_keys]] besides the admin key.
+	APIKeys []APIKey
+	// Env is appended to the unpackerr process environment (UN_* overlays).
+	Env []string
+}
+
+// APIKey is one extra webserver API key and its roles.
+type APIKey struct {
+	Name  string
+	Key   string
+	Roles []string
 }
 
 func defaultOptions(opts Options) Options {
@@ -202,13 +218,13 @@ func (h *H) launch(t *testing.T) {
 
 	cmd := exec.Command(h.bin, "-c", h.Config)
 	cmd.Dir = h.Dir
-	cmd.Env = []string{
+	cmd.Env = append([]string{
 		"HOME=" + h.Dir,
 		"PATH=" + os.Getenv("PATH"),
 		"TMPDIR=" + h.Dir,
 		"USER=" + os.Getenv("USER"),
 		"LANG=C",
-	}
+	}, h.opts.Env...)
 	prepareCmd(cmd)
 	cmd.Stdout = &logWriter{h: h}
 	cmd.Stderr = &logWriter{h: h}
@@ -305,26 +321,56 @@ func (h *H) get(path string) (*http.Response, error) {
 }
 
 func (h *H) post(path, body string) ([]byte, int, error) {
-	req, err := http.NewRequest(http.MethodPost, h.BaseURL()+path, strings.NewReader(body))
-	if err != nil {
-		return nil, 0, err
+	return h.Do(h.APIKey, http.MethodPost, path, body, nil)
+}
+
+// Do sends an API request with key and optional extra headers.
+// An empty key uses the admin key.
+func (h *H) Do(key, method, path, body string, extra http.Header) ([]byte, int, error) {
+	payload, code, _, err := h.DoHeader(key, method, path, body, extra)
+
+	return payload, code, err
+}
+
+// DoHeader is Do and also returns the response headers.
+func (h *H) DoHeader(key, method, path, body string, extra http.Header) ([]byte, int, http.Header, error) {
+	var reader io.Reader
+	if body != "" {
+		reader = strings.NewReader(body)
 	}
 
-	req.Header.Set("X-Api-Key", h.APIKey)
-	req.Header.Set("Content-Type", "application/json")
+	req, err := http.NewRequest(method, h.BaseURL()+path, reader)
+	if err != nil {
+		return nil, 0, nil, err
+	}
+
+	if key == "" {
+		key = h.APIKey
+	}
+
+	req.Header.Set("X-Api-Key", key)
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+
+	for name, values := range extra {
+		for _, value := range values {
+			req.Header.Add(name, value)
+		}
+	}
 
 	res, err := h.Client.Do(req)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
 	defer func() { _ = res.Body.Close() }()
 
 	payload, err := io.ReadAll(res.Body)
 	if err != nil {
-		return nil, res.StatusCode, err
+		return nil, res.StatusCode, res.Header.Clone(), err
 	}
 
-	return payload, res.StatusCode, nil
+	return payload, res.StatusCode, res.Header.Clone(), nil
 }
 
 // Retry POSTs /api/queue/retry for the queue row id (usually the path).
