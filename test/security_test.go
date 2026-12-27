@@ -132,6 +132,25 @@ func TestCustomRoleCannotAddFilepathSecret(t *testing.T) {
 	fake := newFake(t, starrfake.AppSonarr)
 	h := startRoleUnpackerr(t, fake)
 
+	okBody, err := json.Marshal(map[string]any{
+		"tv": map[string]string{
+			"url":    fake.URL(),
+			"apiKey": harness.StarrAPIKey,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	okResp, code, err := h.Do(roleKeySonarr, http.MethodPut, "/api/config/sonarr", string(okBody), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if code != http.StatusOK {
+		t.Fatalf("plain sonarr put %d %s", code, okResp)
+	}
+
 	body, err := json.Marshal(map[string]any{
 		"tv": map[string]string{
 			"url":    fake.URL(),
@@ -142,13 +161,13 @@ func TestCustomRoleCannotAddFilepathSecret(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, code, err := h.Do(roleKeySonarr, http.MethodPut, "/api/config/sonarr", string(body), nil)
+	resp, code, err := h.Do(roleKeySonarr, http.MethodPut, "/api/config/sonarr", string(body), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if code != http.StatusForbidden {
-		t.Fatalf("filepath put %d", code)
+		t.Fatalf("filepath put %d %s", code, resp)
 	}
 }
 
@@ -174,13 +193,13 @@ func TestChangedStarrURLDoesNotSendStoredKey(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, code, err := h.Do(roleKeySonarr, http.MethodPost, "/api/config/sonarr/test", string(payload), nil)
+	resp, code, err := h.Do(roleKeySonarr, http.MethodPost, "/api/config/sonarr/test", string(payload), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if code == http.StatusOK {
-		t.Fatalf("changed url test succeeded")
+	if code != http.StatusBadRequest {
+		t.Fatalf("changed url test %d %s", code, resp)
 	}
 
 	mu.Lock()

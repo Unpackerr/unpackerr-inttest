@@ -97,10 +97,11 @@ func TestRenderConfig(t *testing.T) {
 			Roles: []string{"sonarrwriter"},
 		}},
 		Webhooks: []Webhook{{
-			Key:      "discord",
-			URL:      "https://discord.com/api/webhooks/1/token",
-			Template: "discord",
-			Nickname: `bot "one"`,
+			Key:          "discord",
+			URL:          "https://discord.com/api/webhooks/1/token",
+			Template:     "discord",
+			TemplatePath: "/tmp/custom.tmpl",
+			Nickname:     `bot "one"`,
 		}},
 	}))
 	for _, want := range []string{
@@ -108,6 +109,7 @@ func TestRenderConfig(t *testing.T) {
 		`[webserver.roles.sonarrwriter]`,
 		`permissions = ["config:sonarr:read", "config:sonarr:write"]`,
 		`template = "discord"`,
+		`template_path = "/tmp/custom.tmpl"`,
 		`nickname = "bot \"one\""`,
 	} {
 		if !strings.Contains(withRoles, want) {
