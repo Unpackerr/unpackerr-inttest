@@ -43,6 +43,37 @@ func (s *Server) handle(writer http.ResponseWriter, req *http.Request) {
 	writer.WriteHeader(http.StatusNoContent)
 }
 
+// Raw returns copies of every captured POST body, including invalid JSON.
+func (s *Server) Raw() [][]byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	out := make([][]byte, len(s.raw))
+	for i, body := range s.raw {
+		out[i] = append([]byte(nil), body...)
+	}
+
+	return out
+}
+
+// WaitRaw waits until at least one POST body has been captured.
+func (s *Server) WaitRaw(t *testing.T, timeout time.Duration) []byte {
+	t.Helper()
+
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if raw := s.Raw(); len(raw) > 0 {
+			return raw[0]
+		}
+
+		time.Sleep(50 * time.Millisecond)
+	}
+
+	t.Fatalf("timeout waiting for webhook body")
+
+	return nil
+}
+
 // WaitEvent waits for a payload whose unpackerr_eventtype matches event.
 func (s *Server) WaitEvent(t *testing.T, event string, timeout time.Duration) map[string]any {
 	t.Helper()
